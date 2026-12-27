@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Agenda Saúde & Bolso</title>
+  <style>
+    :root {
+      --primary: #0f766e; --primary-dark: #115e59; --primary-light: #ccfbf1;
+      --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #475569;
+      --border: #cbd5e1; --danger: #dc2626; --danger-bg: #fee2e2;
+      --warning: #d97706; --warning-bg: #fef3c7; --success: #15803d; --success-bg: #dcfce7;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding-bottom: 85px; line-height: 1.4; }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 50; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.15rem; font-weight: 700; }
+    .status-badges { display: flex; gap: 8px; align-items: center; }
+    .badge-offline { font-size: 0.72rem; padding: 3px 8px; border-radius: 99px; background: rgba(255,255,255,0.2); font-weight: 600; }
+    .btn-sound { background: #fff; color: var(--primary-dark); border: none; padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    @keyframes blinkAlert { 0%, 100% { background: #dc2626; border-color: #fef08a; } 50% { background: #f59e0b; border-color: #fff; } }
+    #alert-banner { display: none; margin: 12px; padding: 14px; border-radius: 12px; border: 3px solid #fef08a; color: #fff; font-weight: 700; animation: blinkAlert 1s infinite; }
+    #alert-banner.active { display: block; }
+    .alert-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .alert-list { list-style: none; font-size: 0.92rem; margin-bottom: 10px; }
+    .alert-list li { margin-top: 4px; padding-left: 8px; border-left: 3px solid #fff; }
+    .btn-dismiss-alert { background: #fff; color: #991b1b; border: none; padding: 8px; border-radius: 8px; font-weight: 700; width: 100%; cursor: pointer; }
+    main { max-width: 600px; margin: 0 auto; padding: 12px; }
+    .tab-section { display: none; }
+    .tab-section.active { display: block; }
+    .section-title { font-size: 1.1rem; font-weight: 700; margin-bottom: 12px; color: var(--primary-dark); display: flex; justify-content: space-between; align-items: center; }
+    .card { background: var(--card); border-radius: 12px; padding: 14px; margin-bottom: 12px; border: 1px solid var(--border); }
+    .card.low-stock { border: 2px solid var(--danger); background: #fff5f5; }
+    .card-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 4px; }
+    .card-meta { font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; }
+    .pill { display: inline-block; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; margin-right: 4px; margin-bottom: 4px; }
+    .pill-teal { background: var(--primary-light); color: var(--primary-dark); }
+    .pill-warn { background: var(--warning-bg); color: #92400e; }
+    .pill-ok { background: var(--success-bg); color: #166534; }
+    .form-group { margin-bottom: 10px; }
+    label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 4px; }
+    .field-box { width: 100%; padding: 10px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.95rem; background: #fff; color: var(--text); }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 14px; border-radius: 8px; border: none; font-size: 0.9rem; font-weight: 700; cursor: pointer; width: 100%; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: #fff; color: var(--primary-dark); border: 1.5px solid var(--primary); }
+    .btn-danger-outline { background: #fff; color: var(--danger); border: 1.5px solid var(--danger); }
+    .btn-sm { padding: 7px 10px; font-size: 0.82rem; width: auto; }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    nav.bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1.5px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 50; padding: 6px 0; }
+    .nav-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.78rem; font-weight: 700; color: var(--muted); padding: 6px 2px; cursor: pointer; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-icon { font-size: 1.25rem; }
+    .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.65); z-index: 100; align-items: center; justify-content: center; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal-box { background: #fff; border-radius: 14px; max-width: 460px; width: 100%; padding: 18px; max-height: 90vh; overflow-y: auto; }
+    .pharmacy-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+    .pharmacy-link { display: block; text-align: center; padding: 11px 8px; border-radius: 8px; border: 1.5px solid var(--border); text-decoration: none; color: var(--text); font-weight: 700; font-size: 0.85rem; background: #f8fafc; }
+    .address-box { background: #f8fafc; border: 1px dashed var(--border); padding: 8px 10px; border-radius: 8px; margin-top: 6px; font-size: 0.88rem; }
+    .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 0.92rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Agenda Saúde & Bolso</h1>
+    <div class="status-badges">
+      <span id="net-status" class="badge-offline">Online</span>
+      <button id="sound-toggle" class="btn-sound" onclick="toggleSound()">🔔 Som Ativo</button>
+    </div>
+  </header>
+
+  <div id="alert-banner">
+    <div class="alert-header">
+      <span>⚠️ LEMBRETE IMPORTANTE!</span>
+      <button class="btn-sm" style="background:#fff;color:#991b1b;border:none;border-radius:6px;font-weight:700;" onclick="playAlertTone()">🔊 Tocar Som</button>
+    </div>
+    <ul id="alert-items" class="alert-list"></ul>
+    <button class="btn-dismiss-alert" onclick="snoozeAlerts()">Silenciar Alerta por 15 min</button>
+  </div>
+
+  <main>
+    <section id="tab-hoje" class="tab-section active">
+      <div class="section-title">
+        <span>📅 Resumo de Hoje</span>
+        <span id="today-date-label" style="font-size:0.85rem;color:var(--muted);"></span>
+      </div>
+      <h3 style="font-size:0.95rem;margin:12px 0 8px;">💊 Remédios do Dia</h3>
+      <div id="today-meds-list"></div>
+      <h3 style="font-size:0.95rem;margin:16px 0 8px;">🗓️ Próximos Compromissos e Consultas</h3>
+      <div id="today-events-list"></div>
+    </section>
+
+    <section id="tab-remedios" class="tab-section">
+      <div class="section-title">
+        <span>💊 Meus Remédios</span>
+        <button class="btn btn-primary btn-sm" onclick="toggleForm('med-form-card')">+ Novo Remédio</button>
+      </div>
+      <div class="card">
+        <div class="form-group" style="margin-bottom:4px;">
+          <label>Sua Cidade (para pesquisar preços)</label>
+          <div style="display:flex;gap:8px;">
+            <textarea id="user-city" class="field-box" rows="1" placeholder="Ex: Rio Claro - SP"></textarea>
+            <button class="btn btn-outline btn-sm" onclick="saveCity()">Salvar</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="med-form-card" class="card" style="display:none;border:2px solid var(--primary);">
+        <h3 class="card-title" style="margin-bottom:10px;">Cadastrar Medicamento</h3>
+        <div class="form-group">
+          <label>Nome do Remédio *</label>
+          <textarea id="med-name" class="field-box" rows="1" placeholder="Ex: Losartana 50mg"></textarea>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>Dosagem</label>
+            <textarea id="med-dosage" class="field-box" rows="1" placeholder="Ex: 50mg"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Uso Contínuo?</label>
+            <select id="med-continuous" class="field-box">
+              <option value="sim">Sim (Contínuo)</option>
+              <option value="nao">Não (Temporário)</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Horários (separe por vírgula) *</label>
+          <textarea id="med-times" class="field-box" rows="1" placeholder="Ex: 08:00, 20:00"></textarea>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>Qtd. Comprada *</label>
+            <textarea id="med-stock" class="field-box" rows="1">30</textarea>
+          </div>
+          <div class="form-group">
+            <label>Qtd. por Dose *</label>
+            <textarea id="med-dose-qty" class="field-box" rows="1">1</textarea>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-primary" onclick="addMedication()">Salvar Remédio</button>
+          <button type="button" class="btn btn-outline" onclick="toggleForm('med-form-card')">Cancelar</button>
+        </div>
+      </div>
+      <div id="meds-list"></div>
+    </section>
+
+    <section id="tab-agenda" class="tab-section">
+      <div class="section-title">
+        <span>🗓️ Agenda & Consultas</span>
+        <button class="btn btn-primary btn-sm" onclick="toggleForm('event-form-card')">+ Novo Compromisso</button>
+      </div>
+      <div id="event-form-card" class="card" style="display:none;border:2px solid var(--primary);">
+        <h3 class="card-title" style="margin-bottom:10px;">Novo Compromisso / Consulta</h3>
+        <div class="form-group">
+          <label>Tipo *</label>
+          <select id="ev-type" class="field-box" onchange="toggleMedicalFields()">
+            <option value="Consulta Médica">🩺 Consulta Médica</option>
+            <option value="Exame">🧪 Exame</option>
+            <option value="Compromisso Geral">📌 Compromisso Geral</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Título / Especialidade *</label>
+          <textarea id="ev-title" class="field-box" rows="1" placeholder="Ex: Cardiologista"></textarea>
+        </div>
+        <div class="row-2">
+          <div class="form-group">
+            <label>Data (DD/MM/AAAA) *</label>
+            <textarea id="ev-date" class="field-box" rows="1" placeholder="30/12/2026"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Horário (HH:MM) *</label>
+            <textarea id="ev-time" class="field-box" rows="1" placeholder="14:30"></textarea>
+          </div>
+        </div>
+        <div id="medical-fields">
+          <div class="form-group">
+            <label>Nome do Médico(a)</label>
+            <textarea id="ev-doctor" class="field-box" rows="1" placeholder="Ex: Dr. João Silva"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Clínica ou Hospital</label>
+            <textarea id="ev-clinic" class="field-box" rows="1" placeholder="Ex: Clínica Santa Casa"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Endereço Completo</label>
+            <textarea id="ev-address" class="field-box" rows="2" placeholder="Ex: Av. Brasil, 450 - Centro"></textarea>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button type="button" class="btn btn-primary" onclick="addEvent()">Salvar na Agenda</button>
+          <button type="button" class="btn btn-outline" onclick="toggleForm('event-form-card')">Cancelar</button>
+        </div>
+      </div>
+      <div id="events-list"></div>
+    </section>
+
+    <section id="tab-backup" class="tab-section">
+      <div class="section-title"><span>💾 Backup & Despertador</span></div>
+      <div class="card">
+        <div class="card-title">🔊 Testar Alarme Visual e Sonoro</div>
+        <p class="card-meta">Veja o alerta piscar na tela e toque o som de aviso.</p>
+        <button class="btn btn-primary" onclick="triggerTestAlert()">Testar Alerta Piscante + Som</button>
+      </div>
+      <div class="card">
+        <div class="card-title">📦 Cópia de Segurança (Offline)</div>
+        <p class="card-meta">Salve seus dados em um arquivo para não perder nada ao trocar de celular.</p>
+        <button class="btn btn-outline" onclick="exportBackup()">⬇️ Baixar Cópia (.json)</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="pharmacy-modal" class="modal-backdrop" onclick="closePharmacyModal(event)">
+    <div class="modal-box">
+      <h3 id="modal-med-title" style="font-size:1.05rem;margin-bottom:4px;">Pesquisar Menor Preço</h3>
+      <p style="font-size:0.85rem;color:var(--muted);">Toque em uma farmácia online abaixo:</p>
+      <div id="pharmacy-links-container" class="pharmacy-grid"></div>
+      <button class="btn btn-outline" onclick="document.getElementById('pharmacy-modal').classList.remove('open')">Fechar</button>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="switchTab('hoje', this)"><span class="nav-icon">📅</span><span>Hoje</span></button>
+    <button class="nav-btn" onclick="switchTab('remedios', this)"><span class="nav-icon">💊</span><span>Remédios</span></button>
+    <button class="nav-btn" onclick="switchTab('agenda', this)"><span class="nav-icon">🩺</span><span>Agenda</span></button>
+    <button class="nav-btn" onclick="switchTab('backup', this)"><span class="nav-icon">💾</span><span>Backup</span></button>
+  </nav>
+  <script>
+    const STORAGE_KEY = 'agenda_saude_bolso_v1';
+    let appData = { city: '', soundEnabled: true, snoozedUntil: 0, medications: [], events: [], takenLog: {} };
+
+    function loadData() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) { try { appData = { ...appData, ...JSON.parse(saved) }; } catch (e) {} }
+      document.getElementById('user-city').value = appData.city || '';
+      updateSoundButton();
+    }
+    function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+
+    if ('serviceWorker' in navigator) {
+      const sw = "const C='asb-v1';self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./'])))});self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('./'))))});";
+      navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw], { type: 'application/javascript' }))).catch(() => {});
+    }
+
+    function updateNetworkBadge() {
+      const b = document.getElementById('net-status');
+      b.textContent = navigator.onLine ? 'Online' : 'Modo Offline';
+      b.style.background = navigator.onLine ? 'rgba(255,255,255,0.22)' : '#d97706';
+    }
+    window.addEventListener('online', updateNetworkBadge);
+    window.addEventListener('offline', updateNetworkBadge);
+
+    let audioCtx = null;
+    function toggleSound() { appData.soundEnabled = !appData.soundEnabled; saveData(); updateSoundButton(); if (appData.soundEnabled) playAlertTone(); }
+    function updateSoundButton() { document.getElementById('sound-toggle').textContent = appData.soundEnabled ? '🔔 Som Ativo' : '🔕 Mudo'; }
+    function playAlertTone() {
+      if (!appData.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        [0, 0.25, 0.5].forEach((off, i) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = 'sine'; o.frequency.setValueAtTime(i === 2 ? 980 : 780, now + off);
+          g.gain.setValueAtTime(0.25, now + off); g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.18);
+          o.connect(g); g.connect(audioCtx.destination); o.start(now + off); o.stop(now + off + 0.2);
+        });
+      } catch (e) {}
+    }
+
+    function switchTab(id, btn) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active'); btn.classList.add('active'); renderAll();
+    }
+    function toggleForm(id) { const el = document.getElementById(id); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+    function toggleMedicalFields() {
+      const t = document.getElementById('ev-type').value;
+      document.getElementById('medical-fields').style.display = (t === 'Consulta Médica' || t === 'Exame') ? 'block' : 'none';
+    }
+    function saveCity() { appData.city = document.getElementById('user-city').value.trim(); saveData(); alert('Cidade salva!'); }
+
+    function addMedication() {
+      const name = document.getElementById('med-name').value.trim();
+      const dosage = document.getElementById('med-dosage').value.trim();
+      const times = document.getElementById('med-times').value.split(',').map(t => t.trim()).filter(t => /^\d{1,2}:\d{2}$/.test(t)).map(t => t.padStart(5, '0'));
+      if (!name || times.length === 0) { alert('Preencha nome e horário válido (ex: 08:00).'); return; }
+      appData.medications.push({
+        id: 'med_' + Date.now(), name, dosage, times: times.sort(),
+        continuous: document.getElementById('med-continuous').value === 'sim',
+        stock: parseFloat(document.getElementById('med-stock').value) || 30,
+        doseQty: parseFloat(document.getElementById('med-dose-qty').value) || 1
+      });
+      saveData();
+      ['med-name','med-dosage','med-times'].forEach(i => document.getElementById(i).value = '');
+      document.getElementById('med-form-card').style.display = 'none';
+      renderAll();
+    }
+
+    function calculateStockInfo(med) {
+      const dpd = med.times.length * med.doseQty;
+      if (dpd <= 0) return { daysLeft: 0, endDateStr: '—' };
+      const daysLeft = Math.floor(med.stock / dpd);
+      const d = new Date(); d.setDate(d.getDate() + daysLeft);
+      return { daysLeft, endDateStr: d.toLocaleDateString('pt-BR') };
+    }
+
+    function takeDose(id, time) {
+      const k = `${id}_${getTodayISO()}_${time}`;
+      if (appData.takenLog[k]) return;
+      const m = appData.medications.find(x => x.id === id);
+      if (m) { m.stock = Math.max(0, m.stock - m.doseQty); appData.takenLog[k] = true; saveData(); renderAll(); }
+    }
+    function refillStock(id) {
+      const q = prompt('Quantas unidades você comprou?', '30');
+      if (q && !isNaN(parseFloat(q))) { const m = appData.medications.find(x => x.id === id); if (m) { m.stock += parseFloat(q); saveData(); renderAll(); } }
+    }
+    function deleteMedication(id) { if (confirm('Excluir remédio?')) { appData.medications = appData.medications.filter(x => x.id !== id); saveData(); renderAll(); } }
+
+    function openPharmacySearch(name, dosage) {
+      const q = encodeURIComponent(`${name} ${dosage}`.trim());
+      const cq = encodeURIComponent(`${name} ${dosage} farmacia ${appData.city}`.trim());
+      document.getElementById('modal-med-title').textContent = `Comparar: ${name} ${dosage}`;
+      const stores = [
+        { name: '🔍 Consulta Remédios', url: `https://consultaremedios.com.br{q}` },
+        { name: '📊 CliqueFarma', url: `https://cliquefarma.com.br{q}` },
+        { name: '💊 Droga Raia', url: `https://drogaraia.com.br{q}` },
+        { name: '💊 Drogasil', url: `https://drogasil.com.br{q}` },
+        { name: '💊 Pague Menos', url: `https://paguemenos.com.br{q}?_q=${q}&map=ft` },
+        { name: '💊 Drogaria São Paulo', url: `https://drogariasaopaulo.com.br{q}?_q=${q}&map=ft` },
+        { name: '💊 Ultrafarma', url: `https://ultrafarma.com.br{q}` },
+        { name: '🌐 Google Shopping', url: `https://google.com{cq}` }
+      ];
+      document.getElementById('pharmacy-links-container').innerHTML = stores.map(s => `<a class="pharmacy-link" href="${s.url}" target="_blank" rel="noopener noreferrer">${s.name}</a>`).join('');
+      document.getElementById('pharmacy-modal').classList.add('open');
+    }
+    function closePharmacyModal(e) { if (e.target.id === 'pharmacy-modal') document.getElementById('pharmacy-modal').classList.remove('open'); }
+
+    function normalizeDate(raw) {
+      const s = raw.trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      return m ? `${m[3]}-${m[2]}-${m[1]}` : '';
+    }
+
+    function addEvent() {
+      const title = document.getElementById('ev-title').value.trim();
+      const date = normalizeDate(document.getElementById('ev-date').value);
+      const time = document.getElementById('ev-time').value.trim().padStart(5, '0');
+      if (!title || !date || !/^\d{2}:\d{2}$/.test(time)) { alert('Preencha Título, Data (DD/MM/AAAA) e Horário (HH:MM).'); return; }
+      appData.events.push({
+        id: 'ev_' + Date.now(), type: document.getElementById('ev-type').value, title, date, time,
+        doctor: document.getElementById('ev-doctor').value.trim(),
+        clinic: document.getElementById('ev-clinic').value.trim(),
+        address: document.getElementById('ev-address').value.trim()
+      });
+      appData.events.sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+      saveData();
+      ['ev-title','ev-date','ev-time','ev-doctor','ev-clinic','ev-address'].forEach(i => document.getElementById(i).value = '');
+      document.getElementById('event-form-card').style.display = 'none';
+      renderAll();
+    }
+    function deleteEvent(id) { if (confirm('Excluir compromisso?')) { appData.events = appData.events.filter(x => x.id !== id); saveData(); renderAll(); } }
+    function copyText(t) { navigator.clipboard.writeText(t).then(() => alert('Endereço copiado: ' + t)); }
+
+    function downloadICS(title, dateStr, timeStr, desc, isDaily) {
+      const cd = dateStr.replace(/-/g, ''), ct = timeStr.replace(':', '') + '00', dtS = `${cd}T${ct}`;
+      const [hh, mm] = timeStr.split(':').map(Number);
+      const dtE = `${cd}T${String((hh + 1) % 24).padStart(2, '0')}${String(mm).padStart(2, '0')}00`;
+      const ics = [
+        'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Agenda Saude//PT-BR', 'BEGIN:VEVENT',
+        `UID:${Date.now()}@agendasaude`, `DTSTAMP:${dtS}`, `DTSTART:${dtS}`, `DTEND:${dtE}`,
+        isDaily ? 'RRULE:FREQ=DAILY' : '', `SUMMARY:${title}`, `DESCRIPTION:${desc.replace(/\n/g, ' ')}`,
+        'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', `DESCRIPTION:1 dia antes: ${title}`, 'END:VALARM',
+        'BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', `DESCRIPTION:1 hora antes: ${title}`, 'END:VALARM',
+        'END:VEVENT', 'END:VCALENDAR'
+      ].filter(Boolean).join('\r\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+      a.download = 'alarme_saude.ics'; a.click();
+    }
+
+    function checkAlerts() {
+      const now = new Date(), alerts = [];
+      appData.events.forEach(ev => {
+        const dh = (new Date(`${ev.date}T${ev.time}:00`) - now) / 3600000;
+        if (dh > 0 && dh <= 1.05) alerts.push(`⏰ MENOS DE 1 HORA: ${ev.title} hoje às ${ev.time}`);
+        else if (dh >= 23 && dh <= 24.5) alerts.push(`📅 AMANHÃ (1 dia antes): ${ev.title} às ${ev.time}`);
+      });
+    function renderAll() {
+      const today = getTodayISO();
+      document.getElementById('today-date-label').textContent = new Date().toLocaleDateString('pt-BR');
+      const sched = [];
+      appData.medications.forEach(m => m.times.forEach(t => sched.push({ m, t })));
+      sched.sort((a, b) => a.t.localeCompare(b.t));
+
+      document.getElementById('today-meds-list').innerHTML = sched.length === 0
+        ? '<div class="card empty-state">Nenhum remédio cadastrado.</div>'
+        : sched.map(({ m, t }) => {
+            const ok = !!appData.takenLog[`${m.id}_${today}_${t}`];
+            return `<div class="card" style="display:flex;justify-content:space-between;align-items:center;"><div><span class="pill pill-teal">⏰ ${t}</span><div class="card-title">${m.name} ${m.dosage}</div><div class="card-meta" style="margin:0;">Restam: <strong>${m.stock}</strong></div></div><div>${ok ? '<span class="pill pill-ok">✅ Tomado</span>' : `<button class="btn btn-success btn-sm" onclick="takeDose('${m.id}','${t}')">Tomei</button>`}</div></div>`;
+          }).join('');
+
+      const up = appData.events.filter(e => e.date >= today).slice(0, 5);
+      document.getElementById('today-events-list').innerHTML = up.length === 0
+        ? '<div class="card empty-state">Nenhum compromisso futuro.</div>'
+        : up.map(e => renderEv(e, false)).join('');
+
+      document.getElementById('meds-list').innerHTML = appData.medications.length === 0
+        ? '<div class="card empty-state">Toque em + Novo Remédio para cadastrar.</div>'
+        : appData.medications.map(m => {
+            const { daysLeft, endDateStr } = calculateStockInfo(m);
+            const low = m.continuous && daysLeft <= 5;
+            const sn = m.name.replace(/'/g, ''), sd = m.dosage.replace(/'/g, '');
+            return `<div class="card ${low ? 'low-stock' : ''}"><div style="display:flex;justify-content:space-between;"><div><div class="card-title">${m.name} ${m.dosage}</div>${m.continuous ? '<span class="pill pill-teal">Contínuo</span>' : '<span class="pill pill-warn">Temporário</span>'}${m.times.map(t => `<span class="pill pill-ok">⏰ ${t}</span>`).join('')}</div><button class="btn btn-danger-outline btn-sm" onclick="deleteMedication('${m.id}')">Excluir</button></div><div class="card-meta" style="margin-top:8px;">📦 Estoque: <strong>${m.stock}</strong> (${m.doseQty}/dose)<br>${m.continuous ? `🛒 Acaba em <strong>${daysLeft} dia(s)</strong> (Comprar até <strong>${endDateStr}</strong>)` : `📅 Duração: <strong>${daysLeft} dia(s)</strong>`}</div>${low ? '<div style="color:var(--danger);font-weight:700;font-size:0.85rem;margin-bottom:6px;">⚠️ Estoque baixo! Comprar nova caixa.</div>' : ''}<div class="btn-group"><button class="btn btn-primary btn-sm" onclick="openPharmacySearch('${sn}','${sd}')">🔍 Farmácias Online</button><button class="btn btn-outline btn-sm" onclick="refillStock('${m.id}')">+ Repor</button><button class="btn btn-outline btn-sm" onclick="downloadICS('Tomar ${sn}','${today}','${m.times[0]}','Remédio',${m.continuous})">⏰ Alarme Celular</button></div></div>`;
+          }).join('');
+
+      document.getElementById('events-list').innerHTML = appData.events.length === 0
+        ? '<div class="card empty-state">Nenhum compromisso na agenda.</div>'
+        : appData.events.map(e => renderEv(e, true)).join('');
+    }
+
+    function renderEv(ev, del) {
+      const med = ev.type === 'Consulta Médica' || ev.type === 'Exame';
+      const st = ev.title.replace(/'/g, ''), sa = ev.address.replace(/'/g, '');
+      return `<div class="card"><div style="display:flex;justify-content:space-between;"><div><span class="pill pill-teal">${ev.type}</span><span class="pill pill-warn">📅 ${formatDateBR(ev.date)} às ${ev.time}</span><div class="card-title" style="margin-top:4px;">${ev.title}</div></div>${del ? `<button class="btn btn-danger-outline btn-sm" onclick="deleteEvent('${ev.id}')">Excluir</button>` : ''}</div>${med && (ev.doctor || ev.clinic || ev.address) ? `<div class="address-box">${ev.doctor ? `<div><strong>Médico:</strong> ${ev.doctor}</div>` : ''}${ev.clinic ? `<div><strong>Local:</strong> ${ev.clinic}</div>` : ''}${ev.address ? `<div><strong>Endereço:</strong> ${ev.address}</div>` : ''}</div>` : ''}<div class="btn-group"><button class="btn btn-outline btn-sm" onclick="downloadICS('${st}','${ev.date}','${ev.time}','${st}',false)">⏰ Alarme Celular</button>${ev.address ? `<button class="btn btn-outline btn-sm" onclick="copyText('${sa}')">📋 Copiar Endereço</button>` : ''}</div></div>`;
+    }
+
+    function exportBackup() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(appData, null, 2)], { type: 'application/json' }));
+      a.download = `backup_saude_${getTodayISO()}.json`;
+      a.click();
+    }
+
+    loadData();
+    updateNetworkBadge();
+    renderAll();
+    checkAlerts();
+    setInterval(checkAlerts, 30000);
+  </script>
+</body>
+</html>
