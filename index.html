@@ -133,17 +133,76 @@
     btn.classList.toggle('sound-on', state.somAtivo);
   }
 
-  function playBeep() {
-    if (!state.somAtivo) return;
-    try {
-      var ctx = new (window.AudioContext || window.webkitAudioContext)();
-      var osc = ctx.createOscillator();
-      osc.frequency.value = 880;
-      osc.connect(ctx.destination);
-      osc.start();
-      setTimeout(function() { osc.stop(); }, 250);
-    } catch (e) {}
+  var alarmeLoop = null;
+
+function playBeep() {
+  if (!state.somAtivo) return;
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var osc = ctx.createOscillator();
+    osc.frequency.value = 880;
+    osc.connect(ctx.destination);
+    osc.start();
+    setTimeout(function () { osc.stop(); }, 250);
+  } catch (e) {}
+}
+
+function tocarSequenciaDespertador() {
+  if (navigator.vibrate) {
+    navigator.vibrate([400, 150, 400, 150, 500]);
   }
+  if (!state.somAtivo) return;
+  try {
+    var ctx = new (window.AudioContext || window.webkitAudioContext)();
+    var agora = ctx.currentTime;
+    [0, 0.25, 0.5].forEach(function (atraso) {
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(980, agora + atraso);
+      gain.gain.setValueAtTime(0.3, agora + atraso);
+      gain.gain.exponentialRampToValueAtTime(0.01, agora + atraso + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(agora + atraso);
+      osc.stop(agora + atraso + 0.18);
+    });
+  } catch (e) {}
+}
+
+function iniciarAlarme(mensagem) {
+  if (alarmeLoop) return;
+
+  tocarSequenciaDespertador();
+  alarmeLoop = setInterval(tocarSequenciaDespertador, 2000);
+
+  var style = document.createElement('style');
+  style.id = 'estilo-pisca-alarme';
+  style.innerHTML = '@keyframes piscarTelaAlarme { 0%, 49% { background-color: #d32f2f; color: #ffffff; } 50%, 100% { background-color: #ffeb3b; color: #000000; } } .alarme-piscante { animation: piscarTelaAlarme 1s infinite; }';
+  document.head.appendChild(style);
+
+  var modal = document.createElement('div');
+  modal.id = 'tela-alarme';
+  modal.className = 'alarme-piscante';
+  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;';
+  modal.innerHTML = 
+    '<div style="font-size:64px;margin-bottom:10px;">🔔⚠️</div>' +
+    '<h2 style="font-size:32px;font-weight:900;margin:0 0 16px 0;text-transform:uppercase;">Hora do Lembrete!</h2>' +
+    '<p style="font-size:24px;font-weight:bold;margin:0 0 36px 0;max-width:90%;">' + (mensagem || 'Verifique sua agenda ou remédio') + '</p>' +
+    '<button onclick="pararAlarme()" style="padding:22px 48px;font-size:22px;font-weight:900;background:#111111;color:#ffffff;border:4px solid #ffffff;border-radius:16px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5);">DESLIGAR ALARME</button>';
+  
+  document.body.appendChild(modal);
+}
+
+function pararAlarme() {
+  clearInterval(alarmeLoop);
+  alarmeLoop = null;
+  if (navigator.vibrate) navigator.vibrate(0);
+  var modal = document.getElementById('tela-alarme');
+  if (modal) modal.remove();
+  var style = document.getElementById('estilo-pisca-alarme');
+  if (style) style.remove();
+}
 
   function addRemedio() {
     var nome = document.getElementById('medNome').value.trim();
