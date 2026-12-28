@@ -339,10 +339,15 @@ function pararAlarme() {
     document.getElementById('netBadge').textContent = navigator.onLine ? 'Online' : 'Offline';
   }
 
-  setInterval(function() {
+ setInterval(function() {
     var d = new Date();
     var hhmm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-  state.remedios.forEach(function(r) { if (!r.tomado && r.hora === hhmm) iniciarAlarme((r.nome || 'Remédio') + (r.dose ? ' - ' + r.dose : '')); });
+    state.remedios.forEach(function(r) {
+      if (!r.tomado && r.hora === hhmm) {
+        iniciarAlarme((r.nome || 'Remédio') + (r.obs ? ' - ' + r.obs : ''));
+      }
+    });
+  }, 5000);
 
   window.addEventListener('online', updateNetworkBadge);
   window.addEventListener('offline', updateNetworkBadge);
