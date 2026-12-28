@@ -342,8 +342,7 @@ function pararAlarme() {
   setInterval(function() {
     var d = new Date();
     var hhmm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    state.remedios.forEach(function(r) { if (!r.tomado && r.hora === hhmm) playBeep(); });
-  }, 30000);
+  state.remedios.forEach(function(r) { if (!r.tomado && r.hora === hhmm) iniciarAlarme((r.nome || 'Remédio') + (r.dose ? ' - ' + r.dose : '')); });
 
   window.addEventListener('online', updateNetworkBadge);
   window.addEventListener('offline', updateNetworkBadge);
