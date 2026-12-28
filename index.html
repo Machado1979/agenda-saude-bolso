@@ -20,7 +20,9 @@
     .section-title { font-size: 1rem; font-weight: 700; color: var(--text); margin: 16px 0 10px; display: flex; align-items: center; gap: 8px; }
     .section-title:first-child { margin-top: 0; }
     .card { background: var(--card); border-radius: 14px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); border: 1px solid var(--border); }
+    .card.low-stock { border: 2px solid #f59e0b; background: #fffbeb; }
     .form-group { margin-bottom: 12px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
     input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.95rem; background: #f8fafc; }
     input:focus { outline: none; border-color: var(--primary); background: white; }
@@ -28,13 +30,18 @@
     .btn:active { background: var(--primary-dark); }
     .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); margin-top: 8px; }
     .btn-danger { background: #fee2e2; color: var(--danger); padding: 6px 10px; font-size: 0.8rem; width: auto; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
-    .btn-check { background: #dcfce7; color: #166534; padding: 6px 12px; font-size: 0.8rem; width: auto; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
-    .item-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-    .item-info h3 { font-size: 1rem; color: var(--text); margin-bottom: 2px; }
-    .item-info p { font-size: 0.85rem; color: var(--muted); }
-    .item-actions { display: flex; gap: 6px; }
-    .done { opacity: 0.55; text-decoration: line-through; }
+    .btn-check { background: #dcfce7; color: #166534; padding: 6px 10px; font-size: 0.8rem; width: auto; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+    .btn-cal { background: #e0f2fe; color: #0369a1; padding: 6px 10px; font-size: 0.8rem; width: auto; border-radius: 8px; border: none; cursor: pointer; font-weight: 700; }
+    .item-row { display: flex; flex-direction: column; gap: 10px; }
+    .item-info h3 { font-size: 1rem; color: var(--text); margin-bottom: 4px; }
+    .item-info p { font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+    .stock-tag { display: inline-block; margin-top: 4px; padding: 3px 8px; border-radius: 6px; font-size: 0.78rem; font-weight: 700; background: #e2e8f0; color: #334155; }
+    .stock-tag.alerta { background: #fef3c7; color: #b45309; border: 1px solid #f59e0b; }
+    .item-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    .done { opacity: 0.6; }
+    .done h3 { text-decoration: line-through; }
     .empty-msg { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 14px; background: white; border-radius: 12px; border: 1px dashed var(--border); }
+    .alert-banner { background: #fef3c7; border: 1.5px solid #f59e0b; color: #92400e; padding: 12px; border-radius: 12px; margin-bottom: 12px; font-size: 0.9rem; font-weight: 600; }
     nav { position: fixed; bottom: 0; width: 100%; max-width: 480px; background: white; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); padding: 8px 0; z-index: 20; }
     .nav-btn { background: none; border: none; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 0.75rem; font-weight: 600; cursor: pointer; padding: 4px; }
     .nav-btn span.icon { font-size: 1.3rem; }
@@ -54,22 +61,32 @@
     <section id="tab-hoje" class="tab-content active">
       <div class="section-title">📅 Resumo de Hoje</div>
       <div class="card" id="resumoCard">Carregando resumo...</div>
+      <div id="alertaEstoqueArea"></div>
       <div class="section-title">💊 Remédios do Dia</div>
       <div id="listaRemediosHoje"></div>
       <div class="section-title">🩺 Próximos Compromissos e Consultas</div>
       <div id="listaAgendaHoje"></div>
     </section>
+
     <section id="tab-remedios" class="tab-content">
-      <div class="section-title">➕ Novo Remédio</div>
+      <div class="section-title">➕ Novo Remédio e Controle da Caixa</div>
       <div class="card">
         <div class="form-group"><label>Nome do Medicamento</label><input type="text" id="medNome" placeholder="Ex: Losartana 50mg"></div>
-        <div class="form-group"><label>Horário</label><input type="time" id="medHora"></div>
-        <div class="form-group"><label>Dosagem / Observação</label><input type="text" id="medObs" placeholder="Ex: 1 comprimido em jejum"></div>
+        <div class="form-row">
+          <div class="form-group"><label>Horário</label><input type="time" id="medHora"></div>
+          <div class="form-group"><label>Dose por vez</label><input type="number" id="medDoseQtd" value="1" min="1"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Qtd. na Caixa (Total)</label><input type="number" id="medEstoque" placeholder="Ex: 30" min="0"></div>
+          <div class="form-group"><label>Avisar quando restar</label><input type="number" id="medMinimo" value="5" min="1"></div>
+        </div>
+        <div class="form-group"><label>Observação (Opcional)</label><input type="text" id="medObs" placeholder="Ex: Tomar em jejum"></div>
         <button class="btn" onclick="addRemedio()">Salvar Remédio</button>
       </div>
       <div class="section-title">📋 Todos os Remédios Cadastrados</div>
       <div id="listaRemediosAll"></div>
     </section>
+
     <section id="tab-agenda" class="tab-content">
       <div class="section-title">➕ Nova Consulta ou Exame</div>
       <div class="card">
@@ -82,10 +99,11 @@
       <div class="section-title">🗓️ Compromissos Agendados</div>
       <div id="listaAgendaAll"></div>
     </section>
+
     <section id="tab-backup" class="tab-content">
       <div class="section-title">💾 Segurança e Dados</div>
       <div class="card">
-        <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 12px;">Seus dados ficam salvos diretamente no seu aparelho. Faça uma cópia de segurança para não perder nada.</p>
+        <p style="font-size: 0.9rem; color: var(--muted); margin-bottom: 12px;">Para o alarme tocar mesmo com o navegador fechado, clique em <strong>📅 Alarme Celular</strong> nos seus remédios para salvar no calendário do aparelho.</p>
         <button class="btn" onclick="exportarDados()">⬇️ Baixar Cópia (Backup)</button>
         <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">⬆️ Restaurar Cópia</button>
         <input type="file" id="importFile" accept=".json" style="display:none" onchange="importarDados(event)">
@@ -101,6 +119,8 @@
 </div>
 <script>
   var state = { remedios: [], agenda: [], somAtivo: true };
+  var alarmeLoop = null;
+  var ultimoMinutoDisparado = '';
 
   function loadData() {
     var saved = localStorage.getItem('agendaSaudeBolso_v1');
@@ -133,99 +153,157 @@
     btn.classList.toggle('sound-on', state.somAtivo);
   }
 
-  var alarmeLoop = null;
-
-function playBeep() {
-  if (!state.somAtivo) return;
-  try {
-    var ctx = new (window.AudioContext || window.webkitAudioContext)();
-    var osc = ctx.createOscillator();
-    osc.frequency.value = 880;
-    osc.connect(ctx.destination);
-    osc.start();
-    setTimeout(function () { osc.stop(); }, 250);
-  } catch (e) {}
-}
-
-function tocarSequenciaDespertador() {
-  if (navigator.vibrate) {
-    navigator.vibrate([400, 150, 400, 150, 500]);
-  }
-  if (!state.somAtivo) return;
-  try {
-    var ctx = new (window.AudioContext || window.webkitAudioContext)();
-    var agora = ctx.currentTime;
-    [0, 0.25, 0.5].forEach(function (atraso) {
+  function playBeep() {
+    if (!state.somAtivo) return;
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
       var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(980, agora + atraso);
-      gain.gain.setValueAtTime(0.3, agora + atraso);
-      gain.gain.exponentialRampToValueAtTime(0.01, agora + atraso + 0.18);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(agora + atraso);
-      osc.stop(agora + atraso + 0.18);
-    });
-  } catch (e) {}
-}
+      osc.frequency.value = 880;
+      osc.connect(ctx.destination);
+      osc.start();
+      setTimeout(function () { osc.stop(); }, 250);
+    } catch (e) {}
+  }
 
-function iniciarAlarme(mensagem) {
-  if (alarmeLoop) return;
+  function tocarSequenciaDespertador() {
+    if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 500]);
+    if (!state.somAtivo) return;
+    try {
+      var ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var agora = ctx.currentTime;
+      [0, 0.25, 0.5].forEach(function (atraso) {
+        var osc = ctx.createOscillator();
+        var gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(980, agora + atraso);
+        gain.gain.setValueAtTime(0.3, agora + atraso);
+        gain.gain.exponentialRampToValueAtTime(0.01, agora + atraso + 0.18);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(agora + atraso);
+        osc.stop(agora + atraso + 0.18);
+      });
+    } catch (e) {}
+  }
 
-  tocarSequenciaDespertador();
-  alarmeLoop = setInterval(tocarSequenciaDespertador, 2000);
+  function iniciarAlarme(mensagem) {
+    if (alarmeLoop) return;
+    tocarSequenciaDespertador();
+    alarmeLoop = setInterval(tocarSequenciaDespertador, 2000);
 
-  var style = document.createElement('style');
-  style.id = 'estilo-pisca-alarme';
-  style.innerHTML = '@keyframes piscarTelaAlarme { 0%, 49% { background-color: #d32f2f; color: #ffffff; } 50%, 100% { background-color: #ffeb3b; color: #000000; } } .alarme-piscante { animation: piscarTelaAlarme 1s infinite; }';
-  document.head.appendChild(style);
+    var style = document.createElement('style');
+    style.id = 'estilo-pisca-alarme';
+    style.innerHTML = '@keyframes piscarTelaAlarme { 0%, 49% { background-color: #d32f2f; color: #ffffff; } 50%, 100% { background-color: #ffeb3b; color: #000000; } } .alarme-piscante { animation: piscarTelaAlarme 1s infinite; }';
+    document.head.appendChild(style);
 
-  var modal = document.createElement('div');
-  modal.id = 'tela-alarme';
-  modal.className = 'alarme-piscante';
-  modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;';
-  modal.innerHTML = 
-    '<div style="font-size:64px;margin-bottom:10px;">🔔⚠️</div>' +
-    '<h2 style="font-size:32px;font-weight:900;margin:0 0 16px 0;text-transform:uppercase;">Hora do Lembrete!</h2>' +
-    '<p style="font-size:24px;font-weight:bold;margin:0 0 36px 0;max-width:90%;">' + (mensagem || 'Verifique sua agenda ou remédio') + '</p>' +
-    '<button onclick="pararAlarme()" style="padding:22px 48px;font-size:22px;font-weight:900;background:#111111;color:#ffffff;border:4px solid #ffffff;border-radius:16px;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.5);">DESLIGAR ALARME</button>';
-  
-  document.body.appendChild(modal);
-}
+    var modal = document.createElement('div');
+    modal.id = 'tela-alarme';
+    modal.className = 'alarme-piscante';
+    modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;';
+    modal.innerHTML =
+      '<div style="font-size:64px;margin-bottom:10px;">🔔⚠️</div>' +
+      '<h2 style="font-size:32px;font-weight:900;margin:0 0 16px 0;text-transform:uppercase;">Hora do Lembrete!</h2>' +
+      '<p style="font-size:24px;font-weight:bold;margin:0 0 36px 0;max-width:90%;">' + (mensagem || 'Verifique sua agenda ou remédio') + '</p>' +
+      '<button onclick="pararAlarme()" style="padding:22px 48px;font-size:22px;font-weight:900;background:#111111;color:#ffffff;border:4px solid #ffffff;border-radius:16px;cursor:pointer;">DESLIGAR ALARME</button>';
+    document.body.appendChild(modal);
+  }
 
-function pararAlarme() {
-  clearInterval(alarmeLoop);
-  alarmeLoop = null;
-  if (navigator.vibrate) navigator.vibrate(0);
-  var modal = document.getElementById('tela-alarme');
-  if (modal) modal.remove();
-  var style = document.getElementById('estilo-pisca-alarme');
-  if (style) style.remove();
-}
+  function pararAlarme() {
+    clearInterval(alarmeLoop);
+    alarmeLoop = null;
+    if (navigator.vibrate) navigator.vibrate(0);
+    var modal = document.getElementById('tela-alarme');
+    if (modal) modal.remove();
+    var style = document.getElementById('estilo-pisca-alarme');
+    if (style) style.remove();
+  }
 
   function addRemedio() {
     var nome = document.getElementById('medNome').value.trim();
     var hora = document.getElementById('medHora').value;
+    var doseQtd = parseInt(document.getElementById('medDoseQtd').value, 10) || 1;
+    var estoqueRaw = document.getElementById('medEstoque').value;
+    var estoque = estoqueRaw !== '' ? parseInt(estoqueRaw, 10) : null;
+    var minimo = parseInt(document.getElementById('medMinimo').value, 10) || 5;
     var obs = document.getElementById('medObs').value.trim();
+
     if (!nome || !hora) return alert('Preencha o nome e o horário do remédio.');
-    state.remedios.push({ id: Date.now(), nome: nome, hora: hora, obs: obs, tomado: false });
+
+    state.remedios.push({
+      id: Date.now(), nome: nome, hora: hora, doseQtd: doseQtd,
+      estoque: estoque, minimo: minimo, obs: obs, tomado: false
+    });
     state.remedios.sort(function(a, b) { return a.hora.localeCompare(b.hora); });
+
     document.getElementById('medNome').value = '';
     document.getElementById('medHora').value = '';
+    document.getElementById('medDoseQtd').value = '1';
+    document.getElementById('medEstoque').value = '';
+    document.getElementById('medMinimo').value = '5';
     document.getElementById('medObs').value = '';
     saveData();
     alert('Remédio salvo!');
   }
 
   function toggleTomado(id) {
-    state.remedios.forEach(function(r) { if (r.id === id) r.tomado = !r.tomado; });
+    state.remedios.forEach(function(r) {
+      if (r.id === id) {
+        var dose = r.doseQtd || 1;
+        if (!r.tomado) {
+          r.tomado = true;
+          if (typeof r.estoque === 'number') {
+            r.estoque = Math.max(0, r.estoque - dose);
+            if (r.estoque <= (r.minimo || 5)) {
+              alert('⚠️ Atenção: O estoque de ' + r.nome + ' está acabando! Restam apenas ' + r.estoque + ' unidade(s). Hora de comprar mais!');
+            }
+          }
+        } else {
+          r.tomado = false;
+          if (typeof r.estoque === 'number') r.estoque += dose;
+        }
+      }
+    });
+    saveData();
+  }
+
+  function reporCaixa(id) {
+    var qtd = prompt('Quantas unidades vieram na nova caixa?');
+    if (!qtd || isNaN(qtd)) return;
+    state.remedios.forEach(function(r) {
+      if (r.id === id) r.estoque = (typeof r.estoque === 'number' ? r.estoque : 0) + parseInt(qtd, 10);
+    });
     saveData();
   }
 
   function delRemedio(id) {
     state.remedios = state.remedios.filter(function(r) { return r.id !== id; });
     saveData();
+  }
+
+  function salvarNoCalendarioCelular(nome, hora, obs) {
+    var hoje = new Date();
+    var partes = hora.split(':');
+    hoje.setHours(parseInt(partes[0], 10), parseInt(partes[1], 10), 0);
+    var fim = new Date(hoje.getTime() + 15 * 60000);
+
+    function fmtICS(d) {
+      return d.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    }
+
+    var ics = [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT',
+      'SUMMARY:💊 Tomar ' + nome,
+      'DESCRIPTION:' + (obs || 'Lembrete Agenda Saúde & Bolso'),
+      'DTSTART:' + fmtICS(hoje), 'DTEND:' + fmtICS(fim),
+      'RRULE:FREQ=DAILY',
+      'BEGIN:VALARM', 'TRIGGER:-PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:Hora do Remédio', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR'
+    ].join('\r\n');
+
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+    a.download = 'alarme-' + nome.toLowerCase().replace(/\s+/g, '-') + '.ics';
+    a.click();
   }
 
   function addAgenda() {
@@ -258,8 +336,11 @@ function pararAlarme() {
       return container.appendChild(empty);
     }
     items.forEach(function(item) {
+      var temEstoque = isMed && typeof item.estoque === 'number';
+      var estoqueBaixo = temEstoque && item.estoque <= (item.minimo || 5);
+
       var card = document.createElement('div');
-      card.className = 'card item-row' + (isMed && item.tomado ? ' done' : '');
+      card.className = 'card item-row' + (isMed && item.tomado ? ' done' : '') + (estoqueBaixo ? ' low-stock' : '');
       var info = document.createElement('div');
       info.className = 'item-info';
       var h3 = document.createElement('h3');
@@ -269,30 +350,53 @@ function pararAlarme() {
 
       if (isMed) {
         h3.textContent = '⏰ ' + item.hora + ' - ' + item.nome;
-        p.textContent = item.obs || 'Sem observações';
+        p.textContent = (item.obs ? item.obs + ' • ' : '') + 'Dose: ' + (item.doseQtd || 1) + ' un.';
+        info.appendChild(h3);
+        info.appendChild(p);
+
+        if (temEstoque) {
+          var tag = document.createElement('span');
+          tag.className = 'stock-tag' + (estoqueBaixo ? ' alerta' : '');
+          tag.textContent = estoqueBaixo
+            ? '⚠️ Acabando: restam ' + item.estoque + ' un. (Comprar mais!)'
+            : '📦 Caixa: ' + item.estoque + ' restante(s)';
+          info.appendChild(tag);
+        }
+
         var btnOk = document.createElement('button');
         btnOk.className = 'btn-check';
         btnOk.textContent = item.tomado ? 'Desfazer' : '✓ Tomei';
         btnOk.onclick = function() { toggleTomado(item.id); };
         actions.appendChild(btnOk);
-      } else {
-        h3.textContent = item.titulo;
-        p.textContent = '📅 ' + item.data.split('-').reverse().join('/') + (item.hora ? ' às ' + item.hora : '') + (item.local ? ' • ' + item.local : '');
-      }
-      if (isMed) {
+
+        var btnRepor = document.createElement('button');
+        btnRepor.className = 'btn-check';
+        btnRepor.style.background = '#e2e8f0';
+        btnRepor.style.color = '#1e293b';
+        btnRepor.textContent = '+ Caixa';
+        btnRepor.onclick = function() { reporCaixa(item.id); };
+        actions.appendChild(btnRepor);
+
+        var btnCal = document.createElement('button');
+        btnCal.className = 'btn-cal';
+        btnCal.textContent = '📅 Alarme Celular';
+        btnCal.onclick = function() { salvarNoCalendarioCelular(item.nome, item.hora, item.obs); };
+        actions.appendChild(btnCal);
+
         var btnPreco = document.createElement('button');
         btnPreco.className = 'btn-check';
         btnPreco.style.background = '#fef08a';
         btnPreco.style.color = '#854d0e';
         btnPreco.textContent = '💰 Preço';
         btnPreco.onclick = function() {
-          var termo = encodeURIComponent(item.nome + ' preço farmacia');
-          var url = 'https://google.com' + '/search?tbm=shop&q=' + termo;
-          window.open(url, '_blank');
-
-
+          window.open('https://google.com' + encodeURIComponent(item.nome + ' preço farmacia'), '_blank');
         };
         actions.appendChild(btnPreco);
+      } else {
+        h3.textContent = item.titulo;
+        p.textContent = '📅 ' + item.data.split('-').reverse().join('/') + (item.hora ? ' às ' + item.hora : '') + (item.local ? ' • ' + item.local : '');
+        info.appendChild(h3);
+        info.appendChild(p);
       }
 
       var btnDel = document.createElement('button');
@@ -301,8 +405,6 @@ function pararAlarme() {
       btnDel.onclick = function() { isMed ? delRemedio(item.id) : delAgenda(item.id); };
       actions.appendChild(btnDel);
 
-      info.appendChild(h3);
-      info.appendChild(p);
       card.appendChild(info);
       card.appendChild(actions);
       container.appendChild(card);
@@ -312,6 +414,19 @@ function pararAlarme() {
   function renderAll() {
     var pend = state.remedios.filter(function(r) { return !r.tomado; }).length;
     document.getElementById('resumoCard').textContent = state.remedios.length + ' remédio(s) (' + pend + ' pendente(s)) | ' + state.agenda.length + ' consulta(s)';
+
+    var acabando = state.remedios.filter(function(r) {
+      return typeof r.estoque === 'number' && r.estoque <= (r.minimo || 5);
+    });
+    var alertaArea = document.getElementById('alertaEstoqueArea');
+    alertaArea.innerHTML = '';
+    if (acabando.length > 0) {
+      var banner = document.createElement('div');
+      banner.className = 'alert-banner';
+      banner.textContent = '🛒 Hora de comprar: ' + acabando.map(function(r) { return r.nome + ' (restam ' + r.estoque + ')'; }).join(', ');
+      alertaArea.appendChild(banner);
+    }
+
     renderLists(document.getElementById('listaRemediosHoje'), state.remedios, true);
     renderLists(document.getElementById('listaRemediosAll'), state.remedios, true);
     renderLists(document.getElementById('listaAgendaHoje'), state.agenda, false);
@@ -339,11 +454,14 @@ function pararAlarme() {
     document.getElementById('netBadge').textContent = navigator.onLine ? 'Online' : 'Offline';
   }
 
- setInterval(function() {
+  setInterval(function() {
     var d = new Date();
     var hhmm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (hhmm === ultimoMinutoDisparado) return;
+
     state.remedios.forEach(function(r) {
       if (!r.tomado && r.hora === hhmm) {
+        ultimoMinutoDisparado = hhmm;
         iniciarAlarme((r.nome || 'Remédio') + (r.obs ? ' - ' + r.obs : ''));
       }
     });
