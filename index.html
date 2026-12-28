@@ -228,7 +228,9 @@
         btnPreco.textContent = '💰 Preço';
         btnPreco.onclick = function() {
           var termo = encodeURIComponent(item.nome + ' preço farmacia');
-        window.open('https://google.com' + termo, '_blank');
+          var url = 'https://google.com' + '/search?tbm=shop&q=' + termo;
+          window.open(url, '_blank');
+
 
         };
         actions.appendChild(btnPreco);
