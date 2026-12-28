@@ -388,8 +388,10 @@
         btnPreco.style.background = '#fef08a';
         btnPreco.style.color = '#854d0e';
         btnPreco.textContent = '💰 Preço';
-        btnPreco.onclick = function() {
-        window.open('https://google.com' + encodeURIComponent(item.nome + ' preço farmacia'), '_blank');
+         btnPreco.onclick = function() {
+          var rota = '/search?tbm=shop&q=';
+          window.open('https://google.com' + rota + encodeURIComponent(item.nome + ' preço farmacia'), '_blank');
+        };
         actions.appendChild(btnPreco);
       } else {
         h3.textContent = item.titulo;
