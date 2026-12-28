@@ -220,6 +220,19 @@
         h3.textContent = item.titulo;
         p.textContent = '📅 ' + item.data.split('-').reverse().join('/') + (item.hora ? ' às ' + item.hora : '') + (item.local ? ' • ' + item.local : '');
       }
+      if (isMed) {
+        var btnPreco = document.createElement('button');
+        btnPreco.className = 'btn-check';
+        btnPreco.style.background = '#fef08a';
+        btnPreco.style.color = '#854d0e';
+        btnPreco.textContent = '💰 Preço';
+        btnPreco.onclick = function() {
+          var termo = encodeURIComponent(item.nome + ' preço farmacia');
+        window.open('https://google.com' + termo, '_blank');
+
+        };
+        actions.appendChild(btnPreco);
+      }
 
       var btnDel = document.createElement('button');
       btnDel.className = 'btn-danger';
